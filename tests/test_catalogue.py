@@ -187,8 +187,11 @@ class CatalogueTest(unittest.TestCase):
         page = self.open_site([lot(reference=f"MY-{i:03d}") for i in range(20)])
         self.assertEqual(page.locator(".lot-card").count(), 6)
         self.assertEqual(page.text_content("#voir-plus"), "Voir 12 véhicules de plus (14 restants)")
-        page.click("#voir-plus")
+        page.focus("#voir-plus")
+        page.keyboard.press("Enter")
         self.assertEqual(page.locator(".lot-card").count(), 18)
+        self.assertTrue(page.evaluate("document.activeElement.closest('.lot-card') === document.querySelectorAll('.lot-card')[6]"),
+                        "focus sur la première carte ajoutée")
         page.click("#voir-plus")
         self.assertEqual(page.locator(".lot-card").count(), 20)
         self.assertTrue(page.locator("#voir-plus").is_hidden())

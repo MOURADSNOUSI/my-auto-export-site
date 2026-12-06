@@ -118,6 +118,12 @@ async function open(reference, button) {
   }
 }
 
+// Barre d'action mobile des fiches (worker/seo.js) : relaie le clic au bouton de la fiche, qui reçoit le focus au retour.
+document.addEventListener("click", (event) => {
+  if (!event.target.closest('[data-relais-action="mandat"]')) return;
+  event.preventDefault();
+  document.querySelector(".fiche-action [data-mandat-ref]")?.click();
+});
 document.addEventListener("click", (event) => {
   const b = event.target.closest("[data-mandat-ref]");
   if (!b) return;

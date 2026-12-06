@@ -642,11 +642,12 @@ export async function routeSeo(request, env, url) {
 function barreFiche(lot, ctx, action) {
   const wa = whatsappChiffres(ctx)
     ? `<a class="barre-fiche-whatsapp" href="https://wa.me/${whatsappChiffres(ctx)}?text=${encodeURIComponent(t("contact_message", { reference: lot.reference }))}" target="_blank" rel="noopener" aria-label="${escapeHtml(t("whatsapp_annonce_aria", { titre: titreLot(lot), reference: lot.reference }))}">${ICONE_WHATSAPP}<span>${escapeHtml(t("whatsapp"))}</span></a>` : "";
-  const bouton = action.replace(" my-bouton--large", "");
+  // Le bouton de la barre relaie le clic au bouton de la fiche (proposal-dialog.js, mandat-dialog.js) : le dialogue
+  // rend ensuite le focus à ce bouton-là. Nom accessible distinct pour ne pas créer deux boutons identiques.
+  const bouton = action.replace(" my-bouton--large", "").replace(/data-(proposal|mandat)-ref="[^"]*"(?=>([^<]*)<)/,
+    (_, type, texte) => `data-relais-action="${type}" aria-label="${texte} (accès rapide)"`);
   if (!bouton && !wa) return "";
-  // Doublon visuel des actions de la fiche : masqué aux lecteurs d'écran et hors de l'ordre de tabulation.
-  const horsTab = (html) => html.replace(/^<(a|button) /, "<$1 tabindex=\"-1\" ");
-  return `<div class="barre-fiche" aria-hidden="true">${horsTab(bouton)}${horsTab(wa)}</div>`;
+  return `<div class="barre-fiche" role="region" aria-label="Actions rapides">${bouton}${wa}</div>`;
 }
 
 function diagnosticVendeur(lot) {

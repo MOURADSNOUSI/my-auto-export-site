@@ -1734,9 +1734,12 @@
       const piste = document.getElementById("recent-track");
       piste.scrollBy({ left: Number(button.dataset.scroll) * piste.clientWidth * 0.8, behavior: "smooth" });
     }));
+    // Focus sur la première carte ajoutée : au clavier, Tab continue dans les nouveaux véhicules.
     document.getElementById("voir-plus").addEventListener("click", () => {
+      const premiereNouvelle = limiteListe;
       limiteListe += LISTE_SUITE;
       updateView();
+      document.getElementById("lot-grid").children[premiereNouvelle]?.querySelector("a[href], button")?.focus();
     });
     document.getElementById("lot-grid").addEventListener("click", (event) => {
       const contact = event.target.closest("[data-contact]");

@@ -112,6 +112,17 @@ class Lot1PropositionsTest(fixtures.SellerFixture):
         self.assertEqual(lookup['currency'],'TND');self.assertFalse(lookup['active']);self.assertNotIn('reserveMinor',lookup)
         self.assertEqual(self.propose(empty,65000000)[0],409)
 
+    def test_barre_mobile_relaie_au_bouton_de_la_fiche(self):
+        ref,_=self.vehicle()
+        with sync_playwright() as pw,pw.chromium.launch(headless=True) as browser,browser.new_context(viewport={'width':390,'height':844}) as context:
+            context.add_cookies([{'name':'my_session','value':self.tokens['other'],'url':self.base}]);page=context.new_page()
+            page.goto(self.base+'/vehicule/'+ref);barre=page.locator('.barre-fiche');expect(barre).to_be_visible()
+            barre.get_by_role('button',name='Proposer une offre (accès rapide)').click();popup=page.locator('#proposal-dialog');expect(popup).to_contain_text(ref)
+            popup.get_by_role('button',name='Fermer la proposition').click();page.wait_for_function("!document.querySelector('#proposal-dialog').open")
+            self.assertTrue(page.evaluate("document.activeElement.matches('.fiche-action [data-proposal-ref]')"),'focus rendu au bouton de la fiche')
+        with sync_playwright() as pw,pw.chromium.launch(headless=True) as browser,browser.new_context(viewport={'width':1280,'height':900}) as context:
+            page=context.new_page();page.goto(self.base+'/vehicule/'+ref);expect(page.locator('.barre-fiche')).to_be_hidden()
+
     def test_popup_desktop_tablet_mobile_and_below_floor_feedback(self):
         with sync_playwright() as pw,pw.chromium.launch(headless=True) as browser:
             for width,height in [(1440,900),(820,1100),(390,844)]:
