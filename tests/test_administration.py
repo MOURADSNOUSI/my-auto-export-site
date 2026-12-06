@@ -159,6 +159,8 @@ class AdministrationTest(unittest.TestCase):
         self.addCleanup(site.close)
         site.goto(self.base + "/")
         site.wait_for_function("catalogueEtat === 'ready'")
+        # L'accueil n'affiche que les 6 premiers véhicules : recherche par référence.
+        site.evaluate('''() => { const c = document.getElementById("search"); c.value = "MY-ADM-1"; c.dispatchEvent(new Event("input", { bubbles: true })); }''')
         carte = site.locator(".lot-card", has_text="MY-ADM-1")
         carte.scroll_into_view_if_needed()
         site.wait_for_function("[...document.querySelectorAll('.lot-card img')].some(i => i.src.includes('/media/') && i.complete && i.naturalWidth > 0)")

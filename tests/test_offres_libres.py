@@ -107,6 +107,9 @@ class OffresLibresTest(fixtures.SellerFixture):
             context.add_cookies([{"name": "my_session", "value": self.tokens["other"], "url": self.base}])
             page = context.new_page()
             page.goto(self.base + "/")
+            # L'accueil n'affiche que 6 véhicules : recherche par référence.
+            page.wait_for_function("catalogueEtat === 'ready'")
+            page.evaluate("r => { const c = document.getElementById('search'); c.value = r; c.dispatchEvent(new Event('input', { bubbles: true })); }", ref)
             page.locator(f'[data-proposal-ref="{ref}"]').first.click()
             page.wait_for_selector("#proposal-form")
             page.locator("#proposal-amount").fill("1")

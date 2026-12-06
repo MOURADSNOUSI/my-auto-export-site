@@ -208,7 +208,9 @@ async function routeApi(request, env, url, ctx) {
     return routeCatalogue(request, env, url, ctx, { json, ApiError, carte });
   }
   if (path === "/api/catalogue" && method === "GET") {
-    return json((await catalogue(request, env)).map((lot) => ({ ...lot, url: cheminVehicule(lot) })));
+    // Lien du fournisseur retiré de l'API publique (contournement de M&Y) : seul un indicateur reste, pour l'onglet
+    // « Exclusivités ». L'administration garde le lien (/api/admin/vehicles).
+    return json((await catalogue(request, env)).map(({ sourceUrl, ...lot }) => ({ ...lot, ...(sourceUrl ? { fournisseur: true } : {}), url: cheminVehicule(lot) })));
   }
   if (path === "/api/voitures-europe" && method === "GET") {
     try {

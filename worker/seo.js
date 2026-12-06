@@ -637,6 +637,18 @@ export async function routeSeo(request, env, url) {
   return pageVehicule(request, env, url);
 }
 
+// Téléphone : action principale et WhatsApp toujours à portée du pouce, en bas de l'écran (masquée sur ordinateur).
+// Copie du bouton sans my-bouton--large : la fiche garde un seul bouton d'action principal dans la page.
+function barreFiche(lot, ctx, action) {
+  const wa = whatsappChiffres(ctx)
+    ? `<a class="barre-fiche-whatsapp" href="https://wa.me/${whatsappChiffres(ctx)}?text=${encodeURIComponent(t("contact_message", { reference: lot.reference }))}" target="_blank" rel="noopener" aria-label="${escapeHtml(t("whatsapp_annonce_aria", { titre: titreLot(lot), reference: lot.reference }))}">${ICONE_WHATSAPP}<span>${escapeHtml(t("whatsapp"))}</span></a>` : "";
+  const bouton = action.replace(" my-bouton--large", "");
+  if (!bouton && !wa) return "";
+  // Doublon visuel des actions de la fiche : masqué aux lecteurs d'écran et hors de l'ordre de tabulation.
+  const horsTab = (html) => html.replace(/^<(a|button) /, "<$1 tabindex=\"-1\" ");
+  return `<div class="barre-fiche" aria-hidden="true">${horsTab(bouton)}${horsTab(wa)}</div>`;
+}
+
 function diagnosticVendeur(lot) {
   if (!lot.diagnosticVerified || !lot.diagnostic) return "";
   const d = lot.diagnostic;
@@ -721,10 +733,9 @@ async function pageVehicule(request, env, url) {
           <h2 id="titre-caracteristiques">Caractéristiques</h2>
           <dl>${caracteristiques(lot).map(([libelle, valeur]) => `<div style="display:contents"><dt>${escapeHtml(libelle)}</dt><dd>${escapeHtml(valeur)}</dd></div>`).join("")}</dl>
           <p class="note">Kilométrage relevé au compteur ou communiqué par le fournisseur. Disponibilité et caractéristiques confirmées par l'équipe avant tout engagement.</p>
-          ${lot.sourceUrl ? `<p><a href="${escapeHtml(lot.sourceUrl)}" rel="nofollow noopener noreferrer" target="_blank">Fiche fournisseur ↗</a></p>` : ""}
         </section>
       </div>
-    </div>${diagnosticVendeur(lot)}<p id="status" role="status"></p><div id="offer-form"></div><button id="report-listing" disabled>Signaler cette annonce</button></article>`;
+    </div>${diagnosticVendeur(lot)}<p id="status" role="status"></p><div id="offer-form"></div><button id="report-listing" disabled>Signaler cette annonce</button></article>${barreFiche(lot, ctx, action)}`;
 
   return reponseHtml(gabarit({
     scripts: mandat ? '<script type="module" src="/mandat-dialog.js"></script>' : proposition ? '<script type="module" src="/marketplace-ui.js"></script>' : '',
@@ -787,6 +798,10 @@ const CSS_FICHE = `
 .boite-prix dl.prix-postes{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}.prix-ligne{display:flex;justify-content:space-between;gap:var(--my-esp-3);padding-block:var(--my-esp-2);border-block-end:1px solid var(--my-trait)}
 .prix-ligne dt{flex:1;min-inline-size:0;color:var(--my-encre-doux)}.prix-ligne dd{margin:0;max-inline-size:55%;font-weight:var(--my-graisse-forte);text-align:end}
 .prix-total-ligne{border-block-end:0;font-size:var(--my-taille-l)}.prix-total-ligne dt,.prix-total-ligne dd{color:var(--my-nuit);font-weight:var(--my-graisse-titre)}
+.barre-fiche{display:none}
+@media(max-width:859px){body:has(.barre-fiche){padding-block-end:76px}.barre-fiche{position:fixed;inset-inline:0;inset-block-end:0;z-index:20;display:flex;gap:var(--my-esp-2);padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-block-start:1px solid var(--my-trait);box-shadow:0 -4px 14px rgb(16 21 19 / .12)}
+.barre-fiche>.my-bouton{flex:1;justify-content:center}.barre-fiche-whatsapp{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding-inline:14px;border-radius:22px;background:#166b3e;color:#fff;font-weight:700;text-decoration:none}.barre-fiche-whatsapp svg{inline-size:20px;block-size:20px;fill:currentColor}.barre-fiche>.barre-fiche-whatsapp:only-child{flex:1;justify-content:center}}
+#report-listing{margin-block-start:var(--my-esp-4);padding:0;border:0;background:none;color:var(--my-encre-doux);font:inherit;font-size:var(--my-taille-s);text-decoration:underline}
 .fiche-action{display:grid;gap:var(--my-esp-2)}.fiche-secondaire{display:flex;flex-wrap:wrap;gap:var(--my-esp-3);font-size:var(--my-taille-s)}
 `;
 

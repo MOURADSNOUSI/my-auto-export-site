@@ -177,6 +177,24 @@ class CatalogueTest(unittest.TestCase):
         self.assertTrue(page.is_visible("#contact-dialog"))
         self.assertEqual(page.input_value("#request-reference"), "MY-LOCAL")
 
+    def test_pas_de_lien_public_vers_le_fournisseur(self):
+        page = self.open_site([lot(reference="MY-SRC")])
+        self.assertEqual(page.locator("a.source-link").count(), 0)
+        self.assertNotIn("fournisseur.example", page.inner_html("#lot-grid"))
+        self.assertEqual(page.locator(".lot-card").get_by_text("Se renseigner").count(), 1)
+
+    def test_liste_courte_puis_voir_plus(self):
+        page = self.open_site([lot(reference=f"MY-{i:03d}") for i in range(20)])
+        self.assertEqual(page.locator(".lot-card").count(), 6)
+        self.assertEqual(page.text_content("#voir-plus"), "Voir 12 véhicules de plus (14 restants)")
+        page.click("#voir-plus")
+        self.assertEqual(page.locator(".lot-card").count(), 18)
+        page.click("#voir-plus")
+        self.assertEqual(page.locator(".lot-card").count(), 20)
+        self.assertTrue(page.locator("#voir-plus").is_hidden())
+        page.select_option("#sort", "price-low")
+        self.assertEqual(page.locator(".lot-card").count(), 6, "nouveau tri : retour aux 6 premiers")
+
     def test_mise_a_prix_prime_sur_le_prix_indicatif(self):
         page = self.open_site([lot(startingPriceTnd=150000, indicativePriceTnd=999)])
         self.assertIn("Mise à prix", page.text_content(".lot-price"))
@@ -196,15 +214,18 @@ class CatalogueTest(unittest.TestCase):
         page = self.open_site([
             lot(reference="MY-A", availableFrom="2026-11-15", pickupLocation="Tunis", seller="M&Y AUTO EXPORT"),
             lot(reference="MY-B", availableFrom="Immédiatement"),
+            lot(reference="MY-C"),
         ])
         cartes = page.locator(".lot-card")
         complet = cartes.filter(has_text="MY-A").locator(".pickup-lines").text_content()
         self.assertIn("15 novembre 2026", complet)
         self.assertIn("Tunis", complet)
         self.assertIn("M&Y AUTO EXPORT", complet)
+        # Cartes : seules les lignes renseignées ; la fiche détaillée garde « À confirmer ».
         partiel = cartes.filter(has_text="MY-B").locator(".pickup-lines").text_content()
         self.assertIn("Immédiatement", partiel)
-        self.assertEqual(partiel.count("À confirmer"), 2)
+        self.assertEqual(partiel.count("À confirmer"), 0)
+        self.assertEqual(cartes.filter(has_text="MY-C").locator(".pickup-lines").count(), 0)
         cartes.filter(has_text="MY-A").get_by_text("Voir la fiche").click()
         self.assertIn("Tunis", page.text_content("#lot-dialog .pickup-lines"))
 

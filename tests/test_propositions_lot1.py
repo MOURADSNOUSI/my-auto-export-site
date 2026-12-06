@@ -127,7 +127,7 @@ class Lot1PropositionsTest(fixtures.SellerFixture):
     def test_button_in_card_and_existing_detail_window(self):
         ref,_=self.vehicle()
         with sync_playwright() as pw,pw.chromium.launch(headless=True) as browser:
-            page=browser.new_page();page.goto(self.base+'/');card=page.locator('.lot-card').filter(has_text=ref);expect(card.get_by_role('button',name='Proposer une offre')).to_be_visible()
+            page=browser.new_page();page.goto(self.base+'/');page.wait_for_function("catalogueEtat==='ready'");page.evaluate("r=>{const c=document.getElementById('search');c.value=r;c.dispatchEvent(new Event('input',{bubbles:true}))}",ref);card=page.locator('.lot-card').filter(has_text=ref);expect(card.get_by_role('button',name='Proposer une offre')).to_be_visible()
             self.assertEqual(page.locator('[data-nav=auction]').get_attribute('aria-disabled'),'true');self.assertEqual(page.locator('[data-bid-open]').count(),0)
             card.get_by_role('button',name='Voir la fiche',exact=True).click();detail=page.locator('#lot-dialog');expect(detail.get_by_role('button',name='Proposer une offre')).to_be_visible();detail.get_by_role('button',name='Proposer une offre').click();expect(page.locator('#proposal-dialog')).to_contain_text('Connectez-vous')
 
@@ -138,7 +138,7 @@ class Lot1PropositionsTest(fixtures.SellerFixture):
                 with self.subTest(width=width),browser.new_context(viewport={'width':width,'height':height}) as context:
                     context.add_cookies([{'name':'my_session','value':self.tokens['other'],'url':self.base}]);page=context.new_page();sent=[]
                     page.on('request',lambda r:sent.append(r.url) if r.method=='POST' and r.url.endswith('/api/marketplace/offers') else None)
-                    page.goto(self.base+'/');card=page.locator('.lot-card').filter(has_text=ref);card.get_by_role('button',name='Voir la fiche',exact=True).click()
+                    page.goto(self.base+'/');page.wait_for_function("catalogueEtat==='ready'");page.evaluate("r=>{const c=document.getElementById('search');c.value=r;c.dispatchEvent(new Event('input',{bubbles:true}))}",ref);card=page.locator('.lot-card').filter(has_text=ref);card.get_by_role('button',name='Voir la fiche',exact=True).click()
                     page.locator('#lot-dialog').get_by_role('button',name='Proposer une offre',exact=True).click();popup=page.locator('#proposal-dialog')
                     field=popup.locator('[name=amount]');message=popup.locator('[name=message]');expect(field).to_be_editable();expect(message).to_be_editable()
                     field.click();field.press_sequentially('50000.000');message.click();message.press_sequentially('Bonjour, visite possible samedi ?')

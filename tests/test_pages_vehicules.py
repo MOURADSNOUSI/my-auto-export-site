@@ -302,6 +302,8 @@ class PagesVehiculesTest(unittest.TestCase):
         page.goto(self.base + "/?lot=SEO-STOCK")
         page.wait_for_selector("#lot-dialog[open]")
         self.assertIn("Peugeot 3008 GT Hybrid", page.inner_text("#lot-dialog-title"))
+        # L'accueil n'affiche que 6 véhicules : recherche par référence (sous la fenêtre ouverte).
+        page.evaluate("""() => { const c = document.getElementById("search"); c.value = "SEO-STOCK"; c.dispatchEvent(new Event("input", { bubbles: true })); }""")
         self.assertEqual(page.get_attribute(".lot-card .lot-title a[href='/vehicule/peugeot-3008-2023-seo-stock']", "href"),
                          "/vehicule/peugeot-3008-2023-seo-stock")
 
