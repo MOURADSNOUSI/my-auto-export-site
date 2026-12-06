@@ -234,6 +234,9 @@
     .empty-state p { max-width: 460px; margin: 9px 0 18px; color: var(--muted); font-size: 14px; }
     .primary-action { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0 18px; border: 1px solid var(--green); border-radius: 22px; background: var(--green); color: white; font-size: 14px; font-weight: 750; }
     .primary-action:hover { background: var(--green-dark); }
+    .voir-plus-zone { display: flex; justify-content: center; margin: 18px 0 0; }
+    .voir-plus-zone .voir-plus[hidden] { display: none; }
+    .voir-plus { min-width: min(100%, 320px); }
 
     /* --- Fonctionnement, conditions, contact --- */
     .below-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); gap: 18px; }
@@ -662,6 +665,9 @@
       <div class="recent-track" id="recent-track"></div>
     </section>
 
+    <!-- Rempli par le Worker (worker/seo.js) : placé avant la liste pour être vu sur téléphone. -->
+    <section class="block" id="comment-ca-marche" aria-labelledby="comment-titre"></section>
+
     <section class="block" id="marques" aria-labelledby="brands-title" hidden>
       <div class="section-title"><h2 id="brands-title">Acheter par marque</h2></div>
       <div class="brand-chips" id="brand-chips"></div>
@@ -704,6 +710,7 @@
           </select>
         </div>
         <div class="lot-grid hidden" id="lot-grid" aria-live="polite"></div>
+        <p class="voir-plus-zone"><button class="primary-action voir-plus" type="button" id="voir-plus" hidden></button></p>
         <div class="empty-state" id="empty-state">
           <span class="empty-mark" aria-hidden="true">—</span>
           <h2 id="empty-title">Chargement des véhicules…</h2>
@@ -729,7 +736,6 @@
     <!-- Sections remplies par le Worker (worker/seo.js, textes de worker/textes.js). Témoignages masqués tant qu'il n'y en a pas. -->
     <section class="block" id="temoignages" aria-labelledby="temoignages-titre" hidden></section>
     <section class="block" id="questions" aria-labelledby="questions-titre"></section>
-    <section class="block" id="comment-ca-marche" aria-labelledby="comment-titre"></section>
     <section class="block" id="nos-prix" aria-labelledby="prix-titre"></section>
   </main>
 
@@ -860,6 +866,8 @@
       return `${nombre} ${mot}${nombre > 1 ? "s" : ""}`;
     }
 
+    const LISTE_INITIALE = 6, LISTE_SUITE = 12;
+    let limiteListe = LISTE_INITIALE, signatureListe = "";
     function updateView() {
       const criteres = criteresFiltres();
       const filtresActifs = Object.values(criteres).some(Boolean);
@@ -883,9 +891,17 @@
       document.getElementById("filter-submit").textContent = `Afficher ${pluriel(visibleLots.length, "véhicule")}`;
       majRechercheRapide();
 
+      // Liste courte (téléphone : la page dépassait 30 écrans) : 6 véhicules, puis « Voir plus » par 12.
+      // Nouveaux filtres, onglet ou tri : retour aux 6 premiers.
+      const signature = JSON.stringify([criteres, activeTab, sort]);
+      if (signature !== signatureListe) { signatureListe = signature; limiteListe = LISTE_INITIALE; }
       const grid = document.getElementById("lot-grid");
       const empty = document.getElementById("empty-state");
-      grid.innerHTML = visibleLots.map(renderLot).join("");
+      grid.innerHTML = visibleLots.slice(0, limiteListe).map(renderLot).join("");
+      const reste = visibleLots.length - limiteListe;
+      const voirPlus = document.getElementById("voir-plus");
+      voirPlus.hidden = reste <= 0;
+      if (reste > 0) voirPlus.textContent = `Voir ${pluriel(Math.min(reste, LISTE_SUITE), "véhicule")} de plus (${reste} restant${reste > 1 ? "s" : ""})`;
       grid.classList.toggle("hidden", visibleLots.length === 0);
       empty.classList.toggle("hidden", visibleLots.length > 0);
 
@@ -983,7 +999,8 @@
       return STATUTS[lot.status];
     }
 
-    // Onglets de la liste et de la barre de navigation. Exclusivités = lots M&Y sans fiche fournisseur.
+    // Onglets de la liste et de la barre de navigation. Exclusivités = lots M&Y sans fiche fournisseur
+    // (sourceUrl dans lots.json, simple indicateur « fournisseur » dans /api/catalogue).
     const CATEGORIES = {
       all: () => true,
       open: (lot) => lot.status === "open",
@@ -991,7 +1008,7 @@
       stock: (lot) => lot.status === "stock",
       auction: (lot) => lot.status === "open" || lot.status === "upcoming",
       fixed: (lot) => lot.status === "stock" && (lot.proposalMode || prixLot(lot) != null || Number.isFinite(lot.buyNowPriceTnd)),
-      exclusive: (lot) => !lot.sourceUrl
+      exclusive: (lot) => !lot.sourceUrl && !lot.fournisseur
     };
 
     const PROPOSALS_ONLY=document.documentElement.dataset.proposalOnly==='true';
@@ -1192,12 +1209,14 @@
       return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(date);
     }
 
-    function enlevementLot(lot) {
+    // compact (cartes) : seulement les lignes renseignées, rien si aucune ; la fiche détaillée garde « À confirmer ».
+    function enlevementLot(lot, compact = false) {
       const lignes = [
         ["Disponible à l'enlèvement", formatDisponibilite(lot.availableFrom)],
         ["Lieu d'enlèvement", lot.pickupLocation],
         ["Vendeur", lot.seller]
-      ];
+      ].filter(([, value]) => !compact || value);
+      if (!lignes.length) return "";
       return `<dl class="pickup-lines">${lignes.map(([label, value]) => `<div><dt>${label}</dt><dd${value ? "" : ` class="to-confirm"`}>${escapeHtml(value || "À confirmer")}</dd></div>`).join("")}</dl>`;
     }
 
@@ -1458,9 +1477,8 @@
     }
 
     function lienLot(lot) {
-      return lot.sourceUrl
-        ? `<a class="source-link" href="${escapeHtml(lot.sourceUrl)}" target="_blank" rel="noopener noreferrer">Fiche fournisseur ↗</a>`
-        : `<button class="source-link" type="button" data-contact="${escapeHtml(lot.reference)}">Se renseigner</button>`;
+      // Jamais de lien public vers l'annonce du fournisseur : le client passe par M&Y (il reste visible dans /admin).
+      return `<button class="source-link" type="button" data-contact="${escapeHtml(lot.reference)}">Se renseigner</button>`;
     }
 
     function specLot(lot, nom) {
@@ -1496,7 +1514,7 @@
           <ul class="lot-specs">${caracteristiques.map(([nom, texte]) => `<li>${icone(nom === "gear" ? "sliders" : nom)}<span title="${escapeHtml(texte)}">${escapeHtml(texte)}</span></li>`).join("")}</ul>
           ${lot.diagnosticVerified === true ? `<p class="reserve-badge met">Diagnostic vérifié par M&amp;Y AUTO EXPORT</p>` : ""}
           ${resumeEnchere(lot)}
-          ${enlevementLot(lot)}
+          ${enlevementLot(lot, true)}
           <div class="lot-foot">${lienLot(lot)}</div>
         </div>
         <div class="lot-side">
@@ -1716,6 +1734,13 @@
       const piste = document.getElementById("recent-track");
       piste.scrollBy({ left: Number(button.dataset.scroll) * piste.clientWidth * 0.8, behavior: "smooth" });
     }));
+    // Focus sur la première carte ajoutée : au clavier, Tab continue dans les nouveaux véhicules.
+    document.getElementById("voir-plus").addEventListener("click", () => {
+      const premiereNouvelle = limiteListe;
+      limiteListe += LISTE_SUITE;
+      updateView();
+      document.getElementById("lot-grid").children[premiereNouvelle]?.querySelector("a[href], button")?.focus();
+    });
     document.getElementById("lot-grid").addEventListener("click", (event) => {
       const contact = event.target.closest("[data-contact]");
       if (contact) {

@@ -42,4 +42,6 @@ async function open(reference,button){
   });
  }catch(e){error.textContent=e.message;content.textContent='';}
 }
+// Barre d'action mobile des fiches (worker/seo.js) : relaie le clic au bouton de la fiche, qui reçoit le focus au retour.
+document.addEventListener('click',event=>{if(!event.target.closest('[data-relais-action="proposal"]'))return;event.preventDefault();document.querySelector('.fiche-action [data-proposal-ref]')?.click();});
 document.addEventListener('click',event=>{const b=event.target.closest('[data-proposal-ref]');if(!b)return;event.preventDefault();open(b.dataset.proposalRef,b);});

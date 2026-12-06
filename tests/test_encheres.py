@@ -318,6 +318,7 @@ class EncheresTest(unittest.TestCase):
         page.click("#login-form [type=submit]")
         page.wait_for_selector("#account-dialog[open]")
         page.keyboard.press("Escape")
+        page.evaluate('''() => { const c = document.getElementById("search"); c.value = "ENC-11"; c.dispatchEvent(new Event("input", { bubbles: true })); }''')  # l'accueil n'affiche que 6 véhicules
         page.locator(".lot-card", has_text="ENC-11").get_by_text("Voir la fiche").click()
         page.wait_for_selector("#auction-panel .terms-check")
         self.assertEqual(page.get_attribute(".terms-check a", "href"), "/conditions")
@@ -501,6 +502,7 @@ class EncheresTest(unittest.TestCase):
         page.on("dialog", lambda dialog: dialog.accept())
         page.goto(self.base + "/")
         page.wait_for_function("catalogueEtat === 'ready' && compte.disponible")
+        page.evaluate('''() => { const c = document.getElementById("search"); c.value = "ENC-9"; c.dispatchEvent(new Event("input", { bubbles: true })); }''')  # l'accueil n'affiche que 6 véhicules
         carte = page.locator(".lot-card", has_text="ENC-9")
         self.assertIn("Fin dans", carte.locator(".auction-line").text_content())
         self.assertIn("minimum 100", carte.locator(".bid-now").text_content())

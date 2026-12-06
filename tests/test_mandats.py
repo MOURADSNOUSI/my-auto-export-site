@@ -267,7 +267,7 @@ class MandatsTest(unittest.TestCase):
         erreurs = []
         page.on("pageerror", lambda e: erreurs.append(str(e)))
         page.goto(self.fiches["MDT-AUTRE"])
-        page.get_by_role("button", name="Je confie le mandat").click()
+        page.get_by_role("button", name="Je confie le mandat", exact=True).click()
         dialogue = page.locator("#mandat-dialog")
         expect(dialogue).to_contain_text("Demande d'achat sur mandat")
         expect(dialogue.locator("#mandat-auth")).to_be_hidden()
